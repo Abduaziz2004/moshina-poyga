@@ -54,6 +54,7 @@ void Game::updateCountdown(float dt) {
 void Game::updateRace(PlayerInput p1, PlayerInput p2, float dt) {
     // To'liq tartib: BACKEND.md, "Poyga qadamining to'liq tartibi"
     PlayerInput inputs[2] = {p1, p2};
+    d.leader = isAhead(d.cars[0], d.cars[1]) ? 0 : isAhead(d.cars[1], d.cars[0]) ? 1 : -1;
 
     // Avval ikkalasi uchun yoziladi, keyin ikkalasi harakatlanadi: hech kim ustunlik olmaydi
     for (int i = 0; i < 2; i++) {
@@ -67,6 +68,25 @@ void Game::updateRace(PlayerInput p1, PlayerInput p2, float dt) {
     if (speed > 40) events.push_back({EventType::Hit, -1, std::min(1.0f, speed / 400)});
     hitWalls(d.cars[0]);
     hitWalls(d.cars[1]);
+
+    // To'qnashuv va devordan keyin: turtilib chiziqdan o'tgan mashina ham hisobga olinadi
+    for (int i = 0; i < 2; i++) {
+        Car& c = d.cars[i];
+        if (c.finishTime >= 0) continue;
+        int before = c.passed;
+        checkLine(c, d.raceTime, dt);
+        if (c.finishTime >= 0) events.push_back({EventType::Finish, i, 0});
+        else if (c.passed != before && c.passed > 1 && (c.passed - 1) % LINES == 0)
+            events.push_back({EventType::Lap, i, 0});
+    }
+
+    // Teskari yo'nalish: ogohlantirish 1 soniyadan keyin yonadi
+    for (int i = 0; i < 2; i++) {
+        Car& c = d.cars[i];
+        bool wrong = c.finishTime < 0 && dot(c.vel, nearestRoad(c.pos).dir) < -50;
+        wrongTime[i] = wrong ? wrongTime[i] + dt : 0;
+        c.wrongWay = wrongTime[i] > 1;
+    }
 
     d.raceTime += dt;
 }

@@ -47,16 +47,28 @@ void moveCar(Car& c, PlayerInput in, float dt) {
 }
 
 void checkLine(Car& c, float raceTime, float dt) {
-    // TODO (3-bosqich): navbatdagi nazorat chizig'i kesildimi?
-    // Kod va izoh: BACKEND.md, "3.1. checkLine"
-    (void)c, (void)raceTime, (void)dt;
+    const Line& ln = checkLines()[c.passed % LINES];    // faqat navbatdagi chiziq
+    float s0 = dot(c.prev - ln.center, ln.dir);
+    float s1 = dot(c.pos - ln.center, ln.dir);
+    if (!(s0 < 0 && s1 >= 0)) return;                   // to'g'ri yo'nalishda kesmadi
+
+    float t = s0 / (s0 - s1);                           // kesgan lahza, 0..1
+    Vec2 hit = c.prev + (c.pos - c.prev) * t;
+    if (std::fabs(dot(hit - ln.center, ln.normal)) > ROAD_HALF + 40) return;
+
+    float now = raceTime + t * dt;
+    if (c.passed % LINES == 0) {                        // start/marra chizig'i
+        if (c.passed > 0) c.bestLap = std::min(c.bestLap, now - c.lapStart);
+        c.lapStart = now;
+    }
+    c.passed++;
+    if (c.passed == LAPS * LINES + 1) c.finishTime = now;
 }
 
 bool isAhead(const Car& a, const Car& b) {
-    // TODO (3-bosqich): a mashina b dan oldindami?
-    // Qadamlar: BACKEND.md, "3.2. isAhead"
-    (void)a, (void)b;
-    return false;
+    if (a.passed != b.passed) return a.passed > b.passed;
+    Vec2 next = checkLines()[a.passed % LINES].center;
+    return length(a.pos - next) < length(b.pos - next);
 }
 
 void updateNitro(Car& c, bool behind, float dt) {
