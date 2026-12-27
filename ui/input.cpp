@@ -2,7 +2,7 @@
 #include "raylib.h"
 
 PlayerInput readKeys(int player) {
-    // 1-bosqich: 0 = WASD + Space. TODO (2-bosqich): 1 = strelkalar + Enter.
+    // 0 = WASD + Space, 1 = strelkalar + Enter
     PlayerInput in;
     if (player == 0) {
         in.gas = IsKeyDown(KEY_W);
@@ -10,6 +10,12 @@ PlayerInput readKeys(int player) {
         in.left = IsKeyDown(KEY_A);
         in.right = IsKeyDown(KEY_D);
         in.nitro = IsKeyDown(KEY_SPACE);
+    } else {
+        in.gas = IsKeyDown(KEY_UP);
+        in.brake = IsKeyDown(KEY_DOWN);
+        in.left = IsKeyDown(KEY_LEFT);
+        in.right = IsKeyDown(KEY_RIGHT);
+        in.nitro = IsKeyDown(KEY_ENTER);
     }
     return in;
 }
