@@ -58,6 +58,14 @@ void drawCars(const GameData& d) {
         part(c, -2, 0, 14, 13, Color{25, 30, 40, 255});                         // oyna
         part(c, 15, 5, 3, 4, YELLOW);                                           // chiroqlar
         part(c, 15, -5, 3, 4, YELLOW);
+
+        // O'tda qolsa, navbatdagi nazorat chizig'iga strelka
+        if (d.state == State::Race && !c.onRoad && c.finishTime < 0) {
+            Vec2 to = checkLines()[c.passed % LINES].center - c.pos;
+            float angle = atan2f(to.y, to.x);
+            Vector2 tip = {c.pos.x + cosf(angle) * 34, c.pos.y + sinf(angle) * 34};
+            DrawPoly(tip, 3, 9, angle * RAD2DEG, YELLOW);
+        }
     }
 }
 
