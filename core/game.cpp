@@ -86,9 +86,12 @@ void Game::updateRace(PlayerInput p1, PlayerInput p2, float dt) {
     }
     for (int i = 0; i < 2; i++) {
         Car& c = d.cars[i];
+        bool was = c.boosting;
         // Marraga yetgan mashina tugmalarga bo'ysunmaydi va sekin to'xtaydi
         PlayerInput in = c.finishTime >= 0 ? PlayerInput{} : inputs[i];
         moveCar(c, in, dt);
+        updateNitro(c, d.leader == 1 - i, dt);
+        if (c.boosting && !was) events.push_back({EventType::NitroOn, i, 0});
     }
 
     // Marradan keyin to'xtagan mashina yo'lni to'sib qo'ymasin

@@ -14,6 +14,9 @@ const float GRIP = 4;             // yonga sirpanish shuncha tez so'nadi
 const float DRAG_GRASS = 3;       // o'tdagi qarshilik
 const float GRIP_GRASS = 2;       // o'tdagi ushlash
 const float NITRO_POWER = 1.35f;  // nitro gazni shuncha marta kuchaytiradi
+const float NITRO_USE = 40;          // nitro yonganda zaxira soniyasiga shuncha kamayadi
+const float NITRO_GAIN = 6;          // yo'lda soniyasiga shuncha yig'iladi
+const float NITRO_GAIN_BEHIND = 9;   // orqadagi o'yinchi tezroq yig'adi
 
 void moveCar(Car& c, PlayerInput in, float dt) {
     // 1. Burilish: turgan mashina burilmaydi, orqaga yurganda teskari buriladi
@@ -72,7 +75,8 @@ bool isAhead(const Car& a, const Car& b) {
 }
 
 void updateNitro(Car& c, bool behind, float dt) {
-    // TODO (5-bosqich): nitro zaxirasini kamaytirish yoki to'ldirish.
-    // Qadamlar: BACKEND.md, "5.1. updateNitro"
-    (void)c, (void)behind, (void)dt;
+    float rate = 0;                                          // o'tda o'zgarmaydi
+    if (c.boosting) rate = -NITRO_USE;
+    else if (c.onRoad) rate = behind ? NITRO_GAIN_BEHIND : NITRO_GAIN;
+    c.nitro = std::clamp(c.nitro + rate * dt, 0.0f, 100.0f);
 }
