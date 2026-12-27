@@ -9,8 +9,10 @@ const float FINISH_WAIT = 15;    // birinchi marradan keyin ikkinchisiga berilad
 
 // ---------- Holatlar orasida o'tish ----------
 void Game::startRace() {
-    // TODO (1-bosqich): mashinalarni startga qo'yib, poygani boshlang.
-    // 4-bosqichda sanoq qo'shiladi. BACKEND.md, "1.3" va "4.1"
+    // TODO (4-bosqich): sanoq va holat tekshiruvi. BACKEND.md, "4.1"
+    placeCars();
+    d.raceTime = 0;
+    d.state = State::Race;
 }
 
 void Game::pause() {
@@ -27,13 +29,21 @@ void Game::backToMenu() {
 
 // ---------- Har qadamdagi hisob ----------
 void Game::update(PlayerInput p1, PlayerInput p2, float dt) {
-    // TODO (1-bosqich): faqat harakat. BACKEND.md, "1.3"
     // TODO (4-bosqich): har holat o'z funksiyasini chaqiradi. BACKEND.md, "4.2"
-    (void)p1, (void)p2, (void)dt;
+    if (d.state == State::Race) updateRace(p1, p2, dt);
 }
 
 void Game::placeCars() {
-    // TODO (1-bosqich): ikkala mashinani start chizig'i orqasiga qo'yish
+    const Line& start = checkLines()[0];
+    for (int i = 0; i < 2; i++) {
+        float side = (i == 0) != swapGrid ? -1.0f : 1.0f;
+        Car c;
+        c.pos = start.center - start.dir * 40 + start.normal * (25 * side);
+        c.prev = c.pos;
+        c.angle = std::atan2(start.dir.y, start.dir.x);
+        d.cars[i] = c;
+        wrongTime[i] = 0;
+    }
 }
 
 void Game::updateCountdown(float dt) {
@@ -42,9 +52,18 @@ void Game::updateCountdown(float dt) {
 }
 
 void Game::updateRace(PlayerInput p1, PlayerInput p2, float dt) {
-    // TODO (1-bosqichdan 5-bosqichgacha): poygadagi bitta qadam.
     // To'liq tartib: BACKEND.md, "Poyga qadamining to'liq tartibi"
-    (void)p1, (void)p2, (void)dt;
+    PlayerInput inputs[2] = {p1, p2};
+
+    // Avval ikkalasi uchun yoziladi, keyin ikkalasi harakatlanadi: hech kim ustunlik olmaydi
+    for (int i = 0; i < 2; i++) {
+        Car& c = d.cars[i];
+        c.prev = c.pos;
+        c.onRoad = nearestRoad(c.pos).distance <= ROAD_HALF;
+    }
+    for (int i = 0; i < 2; i++) moveCar(d.cars[i], inputs[i], dt);
+
+    d.raceTime += dt;
 }
 
 void Game::finishRace() {

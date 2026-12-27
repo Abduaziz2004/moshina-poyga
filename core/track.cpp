@@ -41,10 +41,20 @@ const std::vector<Line>& checkLines() {
     return all;
 }
 
-// ---------- BACK END YOZADI: 1-bosqich ----------
+// ---------- Eng yaqin yo'l bo'lagi ----------
 RoadHit nearestRoad(Vec2 p) {
-    // TODO (1-bosqich): p nuqtaga eng yaqin yo'l bo'lagini toping.
-    // Qadamlar: BACKEND.md, "1.1. nearestRoad"
-    (void)p;
-    return {};
+    const auto& pts = roadPoints();
+    RoadHit hit;
+    hit.distance = 1e9f;
+    for (size_t i = 0; i < pts.size(); i++) {
+        Vec2 a = pts[i];
+        Vec2 ab = pts[(i + 1) % pts.size()] - a;
+        float t = std::clamp(dot(p - a, ab) / dot(ab, ab), 0.0f, 1.0f);
+        float distance = length(p - (a + ab * t));
+        if (distance < hit.distance) {
+            hit.distance = distance;
+            hit.dir = ab * (1 / length(ab));
+        }
+    }
+    return hit;
 }
