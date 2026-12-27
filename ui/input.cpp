@@ -21,7 +21,23 @@ PlayerInput readKeys(int player) {
 }
 
 void handleMenuKeys(Game& game) {
-    // 1-bosqich: menyuda Enter poygani boshlaydi.
-    // TODO (4-bosqich): Esc, M va revansh. FRONTEND.md, "4.1. handleMenuKeys"
-    if (game.data().state == State::Menu && IsKeyPressed(KEY_ENTER)) game.startRace();
+    // Bitta switch: bitta Esc bir kadrda faqat bitta ish qiladi.
+    switch (game.data().state) {
+        case State::Menu:
+            if (IsKeyPressed(KEY_ENTER)) game.startRace();
+            break;
+        case State::Race:
+            if (IsKeyPressed(KEY_ESCAPE)) game.pause();
+            break;
+        case State::Pause:
+            if (IsKeyPressed(KEY_ESCAPE)) game.resume();
+            else if (IsKeyPressed(KEY_M)) game.backToMenu();
+            break;
+        case State::Result:
+            if (IsKeyPressed(KEY_ENTER)) game.startRace();
+            else if (IsKeyPressed(KEY_ESCAPE)) game.backToMenu();
+            break;
+        default:
+            break;
+    }
 }
