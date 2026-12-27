@@ -58,6 +58,7 @@ void Game::placeCars() {
         c.angle = std::atan2(start.dir.y, start.dir.x);
         d.cars[i] = c;
         wrongTime[i] = 0;
+        nitroEmpty[i] = false;
     }
 }
 
@@ -89,8 +90,13 @@ void Game::updateRace(PlayerInput p1, PlayerInput p2, float dt) {
         bool was = c.boosting;
         // Marraga yetgan mashina tugmalarga bo'ysunmaydi va sekin to'xtaydi
         PlayerInput in = c.finishTime >= 0 ? PlayerInput{} : inputs[i];
+        // Zaxira tugasa, tugma qo'yib yuborilmaguncha nitro qayta yonmaydi. Aks holda u har
+        // ikkinchi qadamda o'chib-yonib, bo'sh zaxira bilan ham mashinani tezlatib turadi
+        if (!in.nitro) nitroEmpty[i] = false;
+        if (nitroEmpty[i]) in.nitro = false;
         moveCar(c, in, dt);
         updateNitro(c, d.leader == 1 - i, dt);
+        if (c.nitro <= 0) nitroEmpty[i] = true;
         if (c.boosting && !was) events.push_back({EventType::NitroOn, i, 0});
     }
 
@@ -142,6 +148,8 @@ void Game::finishRace() {
     else d.winner = t0 < t1 ? 0 : 1;
 
     if (d.winner >= 0) d.wins[d.winner]++;
+    d.leader = d.winner;
+    for (Car& c : d.cars) c.boosting = c.wrongWay = false;    // natija oynasida yonib qolmasin
     d.finishTimer = 0;
     d.resultTime = 0;
     swapGrid = !swapGrid;    // keyingi poygada start joylari almashadi
