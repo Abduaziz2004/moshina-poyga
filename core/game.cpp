@@ -9,49 +9,153 @@ const float FINISH_WAIT = 15;    // birinchi marradan keyin ikkinchisiga berilad
 
 // ---------- Holatlar orasida o'tish ----------
 void Game::startRace() {
-    // TODO (1-bosqich): mashinalarni startga qo'yib, poygani boshlang.
-    // 4-bosqichda sanoq qo'shiladi. BACKEND.md, "1.3" va "4.1"
+    if (d.state != State::Menu && d.state != State::Result) return;
+    // Nitro uchun bosilgan Enter revanshni tasodifan boshlab yubormasin
+    if (d.state == State::Result && d.resultTime < RESULT_LOCK) return;
+    placeCars();
+    d.countdown = 3;
+    d.raceTime = 0;
+    d.finishTimer = 0;
+    d.leader = -1;
+    d.winner = -1;
+    d.state = State::Countdown;
+    events.push_back({EventType::CountBeep, -1, 0});
 }
 
 void Game::pause() {
-    // TODO (4-bosqich): BACKEND.md, "4.1. Holatlar orasida o'tish"
+    if (d.state == State::Race) d.state = State::Pause;
 }
 
 void Game::resume() {
-    // TODO (4-bosqich): BACKEND.md, "4.1. Holatlar orasida o'tish"
+    if (d.state == State::Pause) d.state = State::Race;
 }
 
 void Game::backToMenu() {
-    // TODO (4-bosqich): BACKEND.md, "4.1. Holatlar orasida o'tish"
+    if (d.state != State::Pause && d.state != State::Result) return;
+    d.wins[0] = d.wins[1] = 0;
+    swapGrid = false;
+    d.state = State::Menu;
 }
 
 // ---------- Har qadamdagi hisob ----------
 void Game::update(PlayerInput p1, PlayerInput p2, float dt) {
-    // TODO (1-bosqich): faqat harakat. BACKEND.md, "1.3"
-    // TODO (4-bosqich): har holat o'z funksiyasini chaqiradi. BACKEND.md, "4.2"
-    (void)p1, (void)p2, (void)dt;
+    switch (d.state) {
+        case State::Countdown: updateCountdown(dt); break;
+        case State::Race: updateRace(p1, p2, dt); break;
+        case State::Result: d.resultTime += dt; break;
+        case State::Menu:
+        case State::Pause: break;
+    }
 }
 
 void Game::placeCars() {
-    // TODO (1-bosqich): ikkala mashinani start chizig'i orqasiga qo'yish
+    const Line& start = checkLines()[0];
+    for (int i = 0; i < 2; i++) {
+        float side = (i == 0) != swapGrid ? -1.0f : 1.0f;
+        Car c;
+        c.pos = start.center - start.dir * 40 + start.normal * (25 * side);
+        c.prev = c.pos;
+        c.angle = std::atan2(start.dir.y, start.dir.x);
+        d.cars[i] = c;
+        wrongTime[i] = 0;
+        nitroEmpty[i] = false;
+    }
 }
 
 void Game::updateCountdown(float dt) {
-    // TODO (4-bosqich): 3-2-1. BACKEND.md, "4.3. updateCountdown"
-    (void)dt;
+    float before = std::ceil(d.countdown);
+    d.countdown -= dt;
+    if (d.countdown <= 0) {
+        d.countdown = 0;
+        d.state = State::Race;
+        events.push_back({EventType::Go, -1, 0});
+    } else if (std::ceil(d.countdown) < before) {    // 3 dan 2 ga yoki 2 dan 1 ga tushdi
+        events.push_back({EventType::CountBeep, -1, 0});
+    }
 }
 
 void Game::updateRace(PlayerInput p1, PlayerInput p2, float dt) {
-    // TODO (1-bosqichdan 5-bosqichgacha): poygadagi bitta qadam.
     // To'liq tartib: BACKEND.md, "Poyga qadamining to'liq tartibi"
-    (void)p1, (void)p2, (void)dt;
+    PlayerInput inputs[2] = {p1, p2};
+    d.leader = isAhead(d.cars[0], d.cars[1]) ? 0 : isAhead(d.cars[1], d.cars[0]) ? 1 : -1;
+
+    // Avval ikkalasi uchun yoziladi, keyin ikkalasi harakatlanadi: hech kim ustunlik olmaydi
+    for (int i = 0; i < 2; i++) {
+        Car& c = d.cars[i];
+        c.prev = c.pos;
+        c.onRoad = nearestRoad(c.pos).distance <= ROAD_HALF;
+    }
+    for (int i = 0; i < 2; i++) {
+        Car& c = d.cars[i];
+        bool was = c.boosting;
+        // Marraga yetgan mashina tugmalarga bo'ysunmaydi va sekin to'xtaydi
+        PlayerInput in = c.finishTime >= 0 ? PlayerInput{} : inputs[i];
+        // Zaxira tugasa, tugma qo'yib yuborilmaguncha nitro qayta yonmaydi. Aks holda u har
+        // ikkinchi qadamda o'chib-yonib, bo'sh zaxira bilan ham mashinani tezlatib turadi
+        if (!in.nitro) nitroEmpty[i] = false;
+        if (nitroEmpty[i]) in.nitro = false;
+        moveCar(c, in, dt);
+        updateNitro(c, d.leader == 1 - i, dt);
+        if (c.nitro <= 0) nitroEmpty[i] = true;
+        if (c.boosting && !was) events.push_back({EventType::NitroOn, i, 0});
+    }
+
+    // Marradan keyin to'xtagan mashina yo'lni to'sib qo'ymasin
+    if (d.cars[0].finishTime < 0 && d.cars[1].finishTime < 0) {
+        float speed = collide(d.cars[0], d.cars[1]);
+        if (speed > 40) events.push_back({EventType::Hit, -1, std::min(1.0f, speed / 400)});
+    }
+    hitWalls(d.cars[0]);
+    hitWalls(d.cars[1]);
+
+    // To'qnashuv va devordan keyin: turtilib chiziqdan o'tgan mashina ham hisobga olinadi
+    for (int i = 0; i < 2; i++) {
+        Car& c = d.cars[i];
+        if (c.finishTime >= 0) continue;
+        int before = c.passed;
+        checkLine(c, d.raceTime, dt);
+        if (c.finishTime >= 0) events.push_back({EventType::Finish, i, 0});
+        else if (c.passed != before && c.passed > 1 && (c.passed - 1) % LINES == 0)
+            events.push_back({EventType::Lap, i, 0});
+    }
+
+    // Teskari yo'nalish: ogohlantirish 1 soniyadan keyin yonadi
+    for (int i = 0; i < 2; i++) {
+        Car& c = d.cars[i];
+        bool wrong = c.finishTime < 0 && dot(c.vel, nearestRoad(c.pos).dir) < -50;
+        wrongTime[i] = wrong ? wrongTime[i] + dt : 0;
+        c.wrongWay = wrongTime[i] > 1;
+    }
+
+    d.raceTime += dt;
+
+    // Poyga tugadimi: ikkalasi yetib keldi yoki ikkinchisining vaqti tugadi
+    bool done0 = d.cars[0].finishTime >= 0, done1 = d.cars[1].finishTime >= 0;
+    if (done0 && done1) {
+        finishRace();
+    } else if (done0 || done1) {
+        if (d.finishTimer == 0) d.finishTimer = FINISH_WAIT;
+        else d.finishTimer -= dt;
+        if (d.finishTimer <= 0) finishRace();
+    }
 }
 
 void Game::finishRace() {
-    // TODO (4-bosqich): g'olibni aniqlash va natija holatiga o'tish. BACKEND.md, "4.5. finishRace"
+    float t0 = d.cars[0].finishTime, t1 = d.cars[1].finishTime;
+    if (t1 < 0) d.winner = 0;
+    else if (t0 < 0) d.winner = 1;
+    else if (std::fabs(t0 - t1) < 0.001f) d.winner = -1;    // durang
+    else d.winner = t0 < t1 ? 0 : 1;
+
+    if (d.winner >= 0) d.wins[d.winner]++;
+    d.leader = d.winner;
+    for (Car& c : d.cars) c.boosting = c.wrongWay = false;    // natija oynasida yonib qolmasin
+    d.finishTimer = 0;
+    d.resultTime = 0;
+    swapGrid = !swapGrid;    // keyingi poygada start joylari almashadi
+    d.state = State::Result;
 }
 
-// ---------- TAYYOR ----------
 std::vector<Event> Game::takeEvents() {
     std::vector<Event> out;
     out.swap(events);

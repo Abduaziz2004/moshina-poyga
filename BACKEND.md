@@ -29,7 +29,7 @@ Kodni o'zgartirgandan keyin faqat ikkinchi va uchinchi buyruqni qaytarasiz.
 | `core/car.cpp` | Harakat, aylana, nitro | Siz yozasiz: 1, 3 va 5-bosqich |
 | `core/collision.cpp` | To'qnashuv va devor | Siz yozasiz: 2-bosqich |
 | `core/game.cpp` | Holatlar va har qadamdagi tartib | Siz yozasiz: hamma bosqichda |
-| `tests/test_core.cpp` | 75 ta test | Tayyor. Xato topsangiz, yangi test qo'shing |
+| `tests/test_core.cpp` | 82 ta test | Tayyor. Xato topsangiz, yangi test qo'shing |
 
 Yoziladigan har bir joyda `TODO`, bosqich raqami va shu qo'llanmadagi bo'lim nomi bor.
 
@@ -398,8 +398,9 @@ void Game::update(PlayerInput p1, PlayerInput p2, float dt) {
 1. G'olibni aniqlang. Faqat bittasi yetib kelgan bo'lsa, o'sha. Ikkalasi ham yetib kelgan bo'lsa, `finishTime` i kichigi. Farq 0.001 soniyadan kam bo'lsa, durang: -1.
 2. Durang bo'lmasa, `wins[winner]` ni bittaga oshiring.
 3. `finishTimer = 0`, `resultTime = 0`.
-4. `swapGrid = !swapGrid`: keyingi poygada start joylari almashadi.
-5. `state = State::Result`.
+4. `leader = winner`, ikkala mashinada `boosting` va `wrongWay` ni `false` qiling. Aks holda natija oynasida nitro alangasi yoki ogohlantirish yonib qoladi.
+5. `swapGrid = !swapGrid`: keyingi poygada start joylari almashadi.
+6. `state = State::Result`.
 
 ### Tayyor belgisi
 
@@ -434,15 +435,20 @@ Har bir sonni `dt` ga ko'paytiring va natijani `std::clamp` bilan 0 va 100 orasi
         Car& c = d.cars[i];
         bool was = c.boosting;
         PlayerInput in = c.finishTime >= 0 ? PlayerInput{} : inputs[i];
+        if (!in.nitro) nitroEmpty[i] = false;
+        if (nitroEmpty[i]) in.nitro = false;
         moveCar(c, in, dt);
         updateNitro(c, d.leader == 1 - i, dt);
+        if (c.nitro <= 0) nitroEmpty[i] = true;
         if (c.boosting && !was) events.push_back({EventType::NitroOn, i, 0});
     }
 ```
 
+`nitroEmpty[2]` `game.h` ning `private` qismida turadi va `placeCars` da `false` bo'ladi. Zaxira tugagach, tugma qo'yib yuborilmaguncha nitro qayta yonmaydi. Busiz tugma bosib turilsa, nitro har ikkinchi qadamda o'chib-yonadi: soniyasiga 30 ta `NitroOn` keladi va bo'sh zaxira bilan ham tezlik 350 o'rniga 412 bo'ladi.
+
 ### Tayyor belgisi
 
-- `./build/test_core` (raqamsiz) da 75 ta testning hammasi `OK`. Oxirgi testlar 20 daqiqa tasodifiy tugma bosadi va mashina chegaradan chiqmasligini tekshiradi.
+- `./build/test_core` (raqamsiz) da 82 ta testning hammasi `OK`. Oxirgi testlar 20 daqiqa tasodifiy tugma bosadi va mashina chegaradan chiqmasligini tekshiradi.
 
 ---
 

@@ -5,7 +5,7 @@ Bitta kompyuterda ikki kishi o'ynaydigan, tepadan ko'rinadigan poyga: 5 aylana, 
 
 ![Poyga](docs/poyga.png)
 
-*Yakuniy o'yin taxminan shunday ko'rinadi. Hozir repoda faqat skelet bor, kodni ikki dasturchi yozadi.*
+*Yakuniy o'yin taxminan shunday ko'rinadi. O'yin mantig'i (`core/`) tayyor, ekran qismi (`ui/`) bosqichma-bosqich qo'shilmoqda.*
 
 ## Kim nima qiladi
 
@@ -26,6 +26,7 @@ Bitta kompyuterda ikki kishi o'ynaydigan, tepadan ko'rinadigan poyga: 5 aylana, 
 
 - Marra chizig'ini 5 aylanadan keyin birinchi kesgan yutadi. Ikkinchisiga yana 15 soniya beriladi.
 - O'tda mashina sekinlashadi, nitro ishlamaydi.
+- Nitro zaxirasi tugasa, tugmani qo'yib yuborib, qayta bosish kerak.
 - Esc pauza qiladi. Revanshda start joylari almashadi va g'alabalar hisobi saqlanadi.
 
 ## O'rnatish
@@ -115,7 +116,7 @@ moshina-poyga/
 | 2 | To'qnashuv va devor | 2-o'yinchi tugmalari, tezlik va nitro | Ikki kishi birga yuradi va turtishadi |
 | 3 | Aylana hisobi | Aylana, vaqt, o'rin, ogohlantirish | 5 aylana to'g'ri hisoblanadi |
 | 4 | Sanoq, pauza, marra, revansh | Menyu, sanoq, pauza, natija | Menyudan natijagacha o'ynaladi |
-| 5 | Nitro va chidamlilik | Ovoz, rekord, bezak | 75 ta test `OK`, ovozlar ishlaydi |
+| 5 | Nitro va chidamlilik | Ovoz, rekord, bezak | 82 ta test `OK`, ovozlar ishlaydi |
 | 6 | Sozlash | Sozlash | `.exe` boshqa kompyuterda ochiladi, v1.0 chiqadi |
 
 ## Git tartibi

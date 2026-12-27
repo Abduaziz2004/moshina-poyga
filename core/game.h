@@ -27,4 +27,5 @@ private:
     std::vector<Event> events;
     bool swapGrid = false;               // har revanshda start joylari almashadi
     float wrongTime[2] = {0, 0};         // necha soniyadan beri teskari ketyapti
+    bool nitroEmpty[2] = {false, false};    // zaxira tugadi, tugma hali qo'yib yuborilmadi
 };

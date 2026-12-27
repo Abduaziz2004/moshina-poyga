@@ -308,6 +308,47 @@ static void stage5() {
     for (int i = 0; i < 6000; i++) updateNitro(c, true, DT);
     check(c.nitro == 100, "nitro 100 dan oshmaydi");
 
+    // Zaxira tugagandan keyin tugma bosib turilsa, nitro o'chib-yonib turmasin
+    Game n;
+    n.startRace();
+    run(n, 3.1f);
+    n.takeEvents();
+    int nitroOn = 0;
+    run(n, 1.2f, GAS_NITRO);
+    check(n.data().cars[0].boosting, "zaxira bor paytda nitro yonib turadi");
+    run(n, 0.5f, GAS_NITRO);
+    check(countEvents(n, EventType::NitroOn, nitroOn) == 1, "bosib turilsa, NitroOn faqat bir marta keladi");
+    check(!n.data().cars[0].boosting && n.data().cars[0].nitro > 0, "zaxira tugasa, bosib turgan bilan nitro yonmaydi");
+    run(n, DT, GAS);
+    run(n, DT, GAS_NITRO);
+    check(countEvents(n, EventType::NitroOn, nitroOn) == 2, "tugma qo'yib yuborilib, qayta bosilsa, yana yonadi");
+
+    // Ikki avtomat haydovchi: 6 ta poyga, har safar start joylari almashadi
+    Game two;
+    two.startRace();
+    bool rightWinner = true, cleanResult = true;
+    int wins[2] = {0, 0};
+    for (int race = 0; race < 6; race++) {
+        for (int i = 0; two.data().state != State::Result && i < 60 * 200; i++) {
+            PlayerInput keys[2];
+            for (int k = 0; k < 2; k++) {
+                keys[k] = autopilot(two.data().cars[k]);
+                keys[k].nitro = two.data().cars[k].passed >= LAPS * LINES;    // marrani nitro bilan kesadi
+            }
+            two.update(keys[0], keys[1], DT);
+        }
+        const GameData& r = two.data();
+        int best = r.cars[0].finishTime < r.cars[1].finishTime ? 0 : 1;
+        rightWinner = rightWinner && r.state == State::Result && r.winner == best && r.leader == best;
+        wins[best]++;
+        for (const Car& k : r.cars) cleanResult = cleanResult && !k.boosting && !k.wrongWay;
+        run(two, RESULT_LOCK + 0.1f);
+        two.startRace();
+    }
+    check(rightWinner, "ikkalasi yetib kelsa, vaqti kichigi yutadi va oldinda turadi");
+    check(two.data().wins[0] == wins[0] && two.data().wins[1] == wins[1], "6 ta revanshda g'alabalar to'g'ri sanaladi");
+    check(cleanResult, "natija oynasida nitro va ogohlantirish yonib qolmaydi");
+
     // 20 daqiqa tasodifiy tugmalar
     std::srand(1);
     Game g;
