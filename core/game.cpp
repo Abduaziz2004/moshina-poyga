@@ -38,6 +38,14 @@ void Game::backToMenu() {
     d.state = State::Menu;
 }
 
+// Navbatdagi chiziq orqada qoldimi. O'tdan kesib o'tgan o'yinchi uni o'tkazib yuboradi va
+// qaytib kesmaguncha aylanasi sanalmaydi. "Orqada" = orqaga yurish oldinga yurishdan yaqinroq
+static bool missedLine(const Car& c, int here) {
+    int n = (int)roadPoints().size();
+    int left = (c.passed % LINES * (n / LINES) - here + n) % n;    // chiziqqacha nechta nuqta
+    return left > n / 2;
+}
+
 // ---------- Har qadamdagi hisob ----------
 void Game::update(PlayerInput p1, PlayerInput p2, float dt) {
     switch (d.state) {
@@ -113,8 +121,10 @@ void Game::updateRace(PlayerInput p1, PlayerInput p2, float dt) {
         float speed = collide(d.cars[0], d.cars[1]);
         if (speed > 40) events.push_back({EventType::Hit, -1, std::min(1.0f, speed / 400)});
     }
-    hitWalls(d.cars[0]);
-    hitWalls(d.cars[1]);
+    for (int i = 0; i < 2; i++) {
+        float speed = hitWalls(d.cars[i]);
+        if (speed > 40) events.push_back({EventType::Hit, i, std::min(1.0f, speed / 400)});
+    }
 
     // To'qnashuv va devordan keyin: turtilib chiziqdan o'tgan mashina ham hisobga olinadi
     for (int i = 0; i < 2; i++) {
@@ -131,7 +141,10 @@ void Game::updateRace(PlayerInput p1, PlayerInput p2, float dt) {
     // Teskari yo'nalish: ogohlantirish 1 soniyadan keyin yonadi
     for (int i = 0; i < 2; i++) {
         Car& c = d.cars[i];
-        bool wrong = c.finishTime < 0 && dot(c.vel, nearestRoad(c.pos).dir) < -50;
+        RoadHit road = nearestRoad(c.pos);
+        float along = dot(c.vel, road.dir);
+        if (missedLine(c, road.index)) along = -along;    // endi to'g'ri yo'l orqada qolgan chiziqqa
+        bool wrong = c.finishTime < 0 && along < -50;
         wrongTime[i] = wrong ? wrongTime[i] + dt : 0;
         c.wrongWay = wrongTime[i] > 1;
     }

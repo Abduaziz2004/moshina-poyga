@@ -20,5 +20,6 @@ const std::vector<Line>& checkLines();
 struct RoadHit {
     float distance = 0;    // yo'l o'rtasigacha masofa, piksel
     Vec2 dir;              // shu joyda yo'l yo'nalishi, uzunligi 1
+    int index = 0;         // roadPoints() dagi qaysi nuqtadan boshlangan bo'lak
 };
 RoadHit nearestRoad(Vec2 p);
