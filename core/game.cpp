@@ -63,6 +63,11 @@ void Game::updateRace(PlayerInput p1, PlayerInput p2, float dt) {
     }
     for (int i = 0; i < 2; i++) moveCar(d.cars[i], inputs[i], dt);
 
+    float speed = collide(d.cars[0], d.cars[1]);
+    if (speed > 40) events.push_back({EventType::Hit, -1, std::min(1.0f, speed / 400)});
+    hitWalls(d.cars[0]);
+    hitWalls(d.cars[1]);
+
     d.raceTime += dt;
 }
 
