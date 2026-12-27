@@ -4,16 +4,61 @@
 #include <vector>
 #include "../core/track.h"
 
+static const Color ASPHALT = {62, 64, 70, 255};
+static const Color KERB_RED = {200, 60, 55, 255};
+
+static Vector2 v(Vec2 p) { return {p.x, p.y}; }
+
+static void drawRoad(float half, bool kerb) {
+    const auto& pts = roadPoints();
+    for (size_t i = 0; i < pts.size(); i++) {
+        Vector2 a = v(pts[i]);
+        Vector2 b = v(pts[(i + 1) % pts.size()]);
+        Color color = ASPHALT;
+        if (kerb) color = (i / 4) % 2 ? RAYWHITE : KERB_RED;
+        DrawLineEx(a, b, half * 2, color);
+        DrawCircleV(a, half, color);
+    }
+}
+
 void drawTrack() {
-    ClearBackground(Color{60, 121, 66, 255});
-    // TODO (1-bosqich): yo'l, chetlari, o'rta chiziq va start chizig'i.
-    // Qadamlar: FRONTEND.md, "1.2. drawTrack"
+    // 1. O't va tik yo'laklar
+    ClearBackground(Color{66, 130, 72, 255});
+    for (int x = 0; x < SCREEN_W; x += 160) DrawRectangle(x, 0, 80, SCREEN_H, Color{60, 121, 66, 255});
+
+    // 2-3. Yo'l cheti, keyin asfalt
+    drawRoad(ROAD_HALF + 6, true);
+    drawRoad(ROAD_HALF, false);
+
+    // 4. O'rta chiziq
+    const auto& pts = roadPoints();
+    for (size_t i = 0; i < pts.size(); i++)
+        if (i % 4 < 2) DrawLineEx(v(pts[i]), v(pts[(i + 1) % pts.size()]), 2, Fade(RAYWHITE, 0.35f));
+
+    // 5. Start chizig'i
+    const Line& start = checkLines()[0];
+    for (int row = -5; row < 5; row++)
+        for (int col = 0; col < 2; col++) {
+            Vec2 p = start.center + start.normal * (row * 10.0f) + start.dir * (col * 10.0f - 10);
+            DrawRectangleV(v(p), {10, 10}, (row + col) % 2 ? RAYWHITE : BLACK);
+        }
+}
+
+// Mashinaning bir bo'lagi: dx = markazdan oldinga, dy = o'ngga siljish
+static void part(const Car& c, float dx, float dy, float w, float h, Color color) {
+    DrawRectanglePro({c.pos.x, c.pos.y, w, h}, {w / 2 - dx, h / 2 - dy}, c.angle * RAD2DEG, color);
 }
 
 void drawCars(const GameData& d) {
-    // TODO (1-bosqich): ikkala mashinani burchagi bilan chizish.
-    // Qadamlar: FRONTEND.md, "1.3. drawCars"
-    (void)d;
+    for (int i = 0; i < 2; i++) {
+        const Car& c = d.cars[i];
+        for (float dx : {10.0f, -10.0f})
+            for (float dy : {9.0f, -9.0f}) part(c, dx, dy, 8, 5, BLACK);       // g'ildiraklar
+        part(c, 0, 0, CAR_LEN, CAR_WID, PLAYER_COLOR[i]);                      // kuzov
+        part(c, -2, 0, 14, 13, Color{25, 30, 40, 255});                         // oyna
+        part(c, 15, 5, 3, 4, YELLOW);                                           // chiroqlar
+        part(c, 15, -5, 3, 4, YELLOW);
+    }
 }
 
 void updateSkids(const GameData& d, float dt) {
