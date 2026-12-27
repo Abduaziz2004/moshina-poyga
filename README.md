@@ -27,6 +27,7 @@ Bitta kompyuterda ikki kishi o'ynaydigan, tepadan ko'rinadigan poyga: 5 aylana, 
 - Marra chizig'ini 5 aylanadan keyin birinchi kesgan yutadi. Ikkinchisiga yana 15 soniya beriladi.
 - O'tda mashina sekinlashadi, nitro ishlamaydi.
 - Nitro zaxirasi tugasa, tugmani qo'yib yuborib, qayta bosish kerak.
+- Raqib ortidan yaqin yursangiz, havo izi mashinangizni tezlashtiradi.
 - Esc pauza qiladi. Revanshda start joylari almashadi va g'alabalar hisobi saqlanadi.
 
 ## O'rnatish
@@ -96,6 +97,7 @@ moshina-poyga/
     track.h  track.cpp trassa
     car.h  car.cpp     harakat, aylana, nitro
     collision.h  .cpp  to'qnashuv va devor
+    bot.h  bot.cpp     kompyuter raqib
     game.h  game.cpp   holatlar va poyga qadami
   ui/                  ekran, tugmalar, ovoz
     main.cpp           asosiy sikl (tayyor)
@@ -116,8 +118,9 @@ moshina-poyga/
 | 2 | To'qnashuv va devor | 2-o'yinchi tugmalari, tezlik va nitro | Ikki kishi birga yuradi va turtishadi |
 | 3 | Aylana hisobi | Aylana, vaqt, o'rin, ogohlantirish | 5 aylana to'g'ri hisoblanadi |
 | 4 | Sanoq, pauza, marra, revansh | Menyu, sanoq, pauza, natija | Menyudan natijagacha o'ynaladi |
-| 5 | Nitro va chidamlilik | Ovoz, rekord, bezak | 82 ta test `OK`, ovozlar ishlaydi |
+| 5 | Nitro va chidamlilik | Ovoz, rekord, bezak | `test_core 5` da hammasi `OK`, ovozlar ishlaydi |
 | 6 | Sozlash | Sozlash | `.exe` boshqa kompyuterda ochiladi, v1.0 chiqadi |
+| 7 | 3 ta trassa, havo izi, statistika, kompyuter raqib | Ularni menyuga ulash: [BACKEND.md](BACKEND.md), 7.5 | Yolg'iz o'yinchi botga qarshi o'ynaydi |
 
 ## Git tartibi
 
