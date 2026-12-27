@@ -52,6 +52,11 @@ static void part(const Car& c, float dx, float dy, float w, float h, Color color
 void drawCars(const GameData& d) {
     for (int i = 0; i < 2; i++) {
         const Car& c = d.cars[i];
+        if (c.boosting) {                                                     // nitro alangasi
+            float flame = (float)GetRandomValue(8, 18);
+            part(c, -CAR_LEN / 2 - flame / 2, 0, flame, 8, ORANGE);
+            part(c, -CAR_LEN / 2 - flame / 4, 0, flame / 2, 4, YELLOW);
+        }
         for (float dx : {10.0f, -10.0f})
             for (float dy : {9.0f, -9.0f}) part(c, dx, dy, 8, 5, BLACK);       // g'ildiraklar
         part(c, 0, 0, CAR_LEN, CAR_WID, PLAYER_COLOR[i]);                      // kuzov
@@ -69,11 +74,34 @@ void drawCars(const GameData& d) {
     }
 }
 
+// Sirpanish izlari. FRONTEND.md, "5.4. Sirpanish izi"
+struct Mark {
+    Vec2 pos;
+    float life;
+};
+static std::vector<Mark> marks;
+
 void updateSkids(const GameData& d, float dt) {
-    // TODO (5-bosqich): sirpanish izlarini yig'ish va o'chirish. FRONTEND.md, "5.4. Sirpanish izi"
-    (void)d, (void)dt;
+    if (d.state == State::Pause) return;
+    if (d.state == State::Menu || d.state == State::Countdown) {
+        marks.clear();
+        return;
+    }
+
+    // Iz 4 soniyada yo'qoladi
+    for (Mark& m : marks) m.life -= dt / 4;
+    marks.erase(std::remove_if(marks.begin(), marks.end(), [](const Mark& m) { return m.life <= 0; }), marks.end());
+
+    if (d.state != State::Race) return;
+    for (const Car& c : d.cars) {
+        Vec2 f = {cosf(c.angle), sinf(c.angle)};
+        Vec2 r = {-f.y, f.x};
+        if (!c.onRoad || fabsf(dot(c.vel, r)) <= 100) continue;
+        marks.push_back({c.pos - f * 10 + r * 8, 1});
+        marks.push_back({c.pos - f * 10 - r * 8, 1});
+    }
 }
 
 void drawSkids() {
-    // TODO (5-bosqich): izlarni chizish. FRONTEND.md, "5.4. Sirpanish izi"
+    for (const Mark& m : marks) DrawCircleV(v(m.pos), 2.5f, Fade(BLACK, 0.35f * m.life));
 }
