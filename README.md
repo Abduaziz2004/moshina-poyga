@@ -1,11 +1,17 @@
 # moshina-poyga
 komputer uchun ixcham o'yin .
 
-Bitta kompyuterda ikki kishi o'ynaydigan, tepadan ko'rinadigan poyga: 5 aylana, taxminan 1 daqiqa. Tayyor bo'lganda bitta `.exe` fayl bo'ladi, internet ham, o'rnatish ham kerak emas.
+Bitta kompyuterda ikki kishi o'ynaydigan, tepadan ko'rinadigan poyga: 5 aylana, taxminan 1 daqiqa.
+
+## Yuklab olish
+
+### [⬇ MoshinaPoyga.exe ni yuklab olish](https://github.com/Abduaziz2004/moshina-poyga/releases/latest/download/MoshinaPoyga.exe)
+
+Windows 10 yoki 11 (64-bit) uchun bitta fayl. O'rnatish ham, internet ham kerak emas: yuklab oling va ikki marta bosing.
+
+Fayl imzolanmagani uchun Windows birinchi ochishda "Windows protected your PC" deb ogohlantirishi mumkin. O'yinni shu sahifadan yuklagan bo'lsangiz, **More info → Run anyway** ni bosing. Eski versiyalar: [Releases](https://github.com/Abduaziz2004/moshina-poyga/releases).
 
 ![Poyga](docs/poyga.png)
-
-*Yakuniy o'yin taxminan shunday ko'rinadi. O'yin mantig'i (`core/`) tayyor, ekran qismi (`ui/`) bosqichma-bosqich qo'shilmoqda.*
 
 ## Kim nima qiladi
 
@@ -71,7 +77,15 @@ Birinchi buyruq bir marta kerak. Kodni o'zgartirgandan keyin faqat ikkinchisini 
 
 ## `.exe` yig'ish
 
-Do'stlarga beriladigan yakuniy `.exe` ni Linux'da turib yig'sa bo'ladi. Buning uchun bir marta qo'shimcha paket o'rnatiladi (taxminan 150 MB yuklanadi):
+`.exe` ni GitHub o'zi yig'adi: har Pull Request'da testlar ishlaydi, `.exe` yig'iladi va ochib ko'riladi. Yangi versiya chiqarish uchun `main` da teg qo'yasiz, bir necha daqiqadan keyin yuqoridagi yuklab olish havolasi yangi faylni beradi:
+
+```bash
+git switch main && git pull
+git tag v1.1
+git push origin v1.1
+```
+
+O'z kompyuteringizda, Linux'da turib ham yig'sa bo'ladi. Buning uchun bir marta qo'shimcha paket o'rnatiladi (taxminan 150 MB yuklanadi):
 
 ```bash
 sudo apt install g++-mingw-w64-x86-64
@@ -80,8 +94,6 @@ cmake --build build-win
 ```
 
 Tayyor fayl: `build-win/MoshinaPoyga.exe`. Yonida boshqa fayl kerak emas.
-
-Uni GitHub'da **Releases → Draft a new release** orqali tarqating. Boshqa kompyuterda Windows "noma'lum dastur" deb ogohlantirishi mumkin, chunki fayl imzolanmagan.
 
 ## Papkalar
 
@@ -92,6 +104,7 @@ moshina-poyga/
   FRONTEND.md          front end dasturchi uchun qo'llanma
   CMakeLists.txt       yig'ish sozlamasi
   cmake/               Linux'da .exe yig'ish sozlamasi
+  .github/workflows/   GitHub'da avtomatik sinash va .exe yig'ish
   core/                o'yin mantig'i (raylib ishlatilmaydi)
     types.h            kelishuv: umumiy turlar
     track.h  track.cpp trassa

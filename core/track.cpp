@@ -88,6 +88,7 @@ RoadHit nearestRoad(Vec2 p) {
         if (distance < hit.distance) {
             hit.distance = distance;
             hit.dir = ab * (1 / length(ab));
+            hit.index = (int)i;
         }
     }
     return hit;

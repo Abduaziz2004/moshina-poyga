@@ -1,4 +1,5 @@
 #include "collision.h"
+#include <algorithm>
 #include <cmath>
 
 // ---------- Sozlamalar ----------
@@ -24,17 +25,16 @@ float collide(Car& a, Car& b) {
 }
 
 // Bitta o'q bo'yicha: chegaradan chiqqan bo'lsa, qaytarib, tezlikni ichkariga qaratadi
-static void hitWall(float& pos, float& vel, float low, float high) {
-    if (pos < low) {
-        pos = low;
-        vel = std::fabs(vel) * WALL_BOUNCE;
-    } else if (pos > high) {
-        pos = high;
-        vel = -std::fabs(vel) * WALL_BOUNCE;
-    }
+static float hitWall(float& pos, float& vel, float low, float high) {
+    if (pos >= low && pos <= high) return 0;
+    float speed = std::fabs(vel), inward = pos < low ? 1.0f : -1.0f;
+    pos = pos < low ? low : high;
+    vel = inward * speed * WALL_BOUNCE;
+    return speed;
 }
 
-void hitWalls(Car& c) {
-    hitWall(c.pos.x, c.vel.x, CAR_R, SCREEN_W - CAR_R);
-    hitWall(c.pos.y, c.vel.y, HUD_H + CAR_R, SCREEN_H - CAR_R);
+float hitWalls(Car& c) {
+    float x = hitWall(c.pos.x, c.vel.x, CAR_R, SCREEN_W - CAR_R);
+    float y = hitWall(c.pos.y, c.vel.y, HUD_H + CAR_R, SCREEN_H - CAR_R);
+    return std::max(x, y);
 }

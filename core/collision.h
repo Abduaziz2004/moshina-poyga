@@ -6,4 +6,5 @@
 float collide(Car& a, Car& b);
 
 // 2-bosqich: ekran chetidagi devor.
-void hitWalls(Car& c);
+// Qaytaradi: devorga urilish tezligi (piksel/soniya), tegmagan bo'lsa 0.
+float hitWalls(Car& c);

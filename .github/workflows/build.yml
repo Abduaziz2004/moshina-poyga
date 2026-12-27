@@ -1,0 +1,89 @@
+# Har push va Pull Request'da: testlar, Windows uchun .exe va uni sinash.
+# "v" bilan boshlangan teg (masalan v1.1) qo'yilsa, .exe Releases sahifasiga chiqadi.
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux va testlar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: cmake -B build
+      - run: cmake --build build -j4
+      - run: ./build/test_core
+
+  exe:
+    name: Windows .exe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: MinGW va Wine
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends \
+            g++-mingw-w64-x86-64 wine wine64 xvfb xdotool imagemagick libgl1-mesa-dri libglx-mesa0
+      - name: Yig'ish
+        run: |
+          cmake -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake
+          cmake --build build-win -j4
+          x86_64-w64-mingw32-strip build-win/MoshinaPoyga.exe
+          ls -l build-win/*.exe
+      - name: Yonida .dll kerak emasligini tekshirish
+        run: |
+          x86_64-w64-mingw32-objdump -p build-win/MoshinaPoyga.exe | grep "DLL Name" | sort -f
+          ! x86_64-w64-mingw32-objdump -p build-win/MoshinaPoyga.exe | grep -iE "DLL Name: (lib|raylib|vcruntime|msvcp)"
+      - name: .exe ni ochib, poygani boshlab ko'rish
+        run: bash .github/workflows/sinov.sh build-win/MoshinaPoyga.exe
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rasmlar
+          path: "*.png"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: exe
+          path: |
+            build-win/MoshinaPoyga.exe
+            build-win/test_core.exe
+          if-no-files-found: error
+
+  windows:
+    name: Haqiqiy Windows'da testlar
+    needs: exe
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: exe
+      - run: .\test_core.exe
+
+  release:
+    name: Releases sahifasiga chiqarish
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, exe, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: exe
+      - run: |
+          gh release create "$GITHUB_REF_NAME" MoshinaPoyga.exe --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Moshina Poyga $GITHUB_REF_NAME" --generate-notes \
+            --notes "MoshinaPoyga.exe ni yuklab olib, ikki marta bosing. O'rnatish ham, internet ham kerak emas (Windows 10 yoki 11, 64-bit)."
+        env:
+          GH_TOKEN: ${{ github.token }}

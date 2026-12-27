@@ -30,7 +30,7 @@ Kodni o'zgartirgandan keyin faqat ikkinchi va uchinchi buyruqni qaytarasiz.
 | `core/collision.cpp` | To'qnashuv va devor | Siz yozasiz: 2-bosqich |
 | `core/bot.cpp` | Kompyuter raqib | Siz yozasiz: 7-bosqich |
 | `core/game.cpp` | Holatlar va har qadamdagi tartib | Siz yozasiz: hamma bosqichda |
-| `tests/test_core.cpp` | 125 ta test | Tayyor. Xato topsangiz, yangi test qo'shing |
+| `tests/test_core.cpp` | 131 ta test | Tayyor. Xato topsangiz, yangi test qo'shing |
 
 Yoziladigan har bir joyda `TODO`, bosqich raqami va shu qo'llanmadagi bo'lim nomi bor.
 
@@ -58,7 +58,7 @@ Ovozlar uchun hodisalar yuborasiz, masalan `events.push_back({EventType::Lap, i,
 |---|---|---|
 | `CountBeep` | Sanoqda 3, 2 va 1 chiqqanda, jami 3 marta | -1 |
 | `Go` | Poyga boshlanganda | -1 |
-| `Hit` | Mashinalar 40 dan katta tezlikda urilganda. `strength` = tezlik / 400, ko'pi bilan 1 | -1 |
+| `Hit` | Mashinalar bir-biriga yoki devorga 40 dan katta tezlikda urilganda. `strength` = tezlik / 400, ko'pi bilan 1 | -1, devorda 0 yoki 1 |
 | `Lap` | O'yinchi 1, 2, 3 yoki 4-aylanani tugatganda | 0 yoki 1 |
 | `NitroOn` | Nitro yonganda. Yonib turganda takrorlanmaydi | 0 yoki 1 |
 | `Finish` | O'yinchi marraga yetganda | 0 yoki 1 |
@@ -250,9 +250,13 @@ x va y uchun ish bir xil, shuning uchun bitta yordamchi funksiya yozib, uni ikki
 ```cpp
     float speed = collide(d.cars[0], d.cars[1]);
     if (speed > 40) events.push_back({EventType::Hit, -1, std::min(1.0f, speed / 400)});
-    hitWalls(d.cars[0]);
-    hitWalls(d.cars[1]);
+    for (int i = 0; i < 2; i++) {
+        float speed = hitWalls(d.cars[i]);
+        if (speed > 40) events.push_back({EventType::Hit, i, std::min(1.0f, speed / 400)});
+    }
 ```
+
+`hitWalls` devorga urilish tezligini qaytaradi, tegmagan bo'lsa 0.
 
 ### Tayyor belgisi
 
@@ -335,6 +339,7 @@ Eng boshida kim oldinda ekanini aniqlang:
 2. `dot(c.vel, dir) < -50` bo'lsa, mashina teskari ketyapti: `wrongTime[i] += dt`. Aks holda `wrongTime[i] = 0`.
 3. `c.wrongWay = wrongTime[i] > 1`. Ya'ni ogohlantirish 1 soniyadan keyin yonadi.
 4. Marraga yetgan mashinada `wrongWay` doim `false`.
+5. Navbatdagi chiziq orqada qolgan bo'lsa (`missedLine`), yo'nalish teskari hisoblanadi: oldinga ketsa ogohlantiriladi, chiziqqa qaytsa ogohlantirish o'chadi. Busiz burilishni o'tdan kesib o'tgan o'yinchining aylanasi jimgina sanalmay qoladi.
 
 ### Tayyor belgisi
 
@@ -525,7 +530,7 @@ Hamma sozlama faqat menyuda ishlaydi, boshqa holatda chaqirilsa, e'tiborga olinm
 
 ### Tayyor belgisi
 
-- `./build/test_core` (raqamsiz) da 125 ta testning hammasi `OK`. Faqat shu bosqich: `./build/test_core 7 7`.
+- `./build/test_core` (raqamsiz) da 131 ta testning hammasi `OK`. Faqat shu bosqich: `./build/test_core 7 7`.
 
 ---
 

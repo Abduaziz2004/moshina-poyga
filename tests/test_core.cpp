@@ -205,6 +205,42 @@ static void run(Game& g, float seconds, PlayerInput p1 = {}, PlayerInput p2 = {}
     for (int i = 0; i < (int)std::lround(seconds * 60); i++) g.update(p1, p2, DT);
 }
 
+// Avtomat haydovchi, lekin 1-aylanada "V" burilishni o'tdan kesib o'tadi
+struct CutResult {
+    bool warned = false;    // ogohlantirish chiqdi
+    float silent = 0;       // chiziqni o'tkazib, ogohlantirishsiz oldinga yurgan eng uzun vaqt
+    bool cleared = false;   // orqaga qaytayotganda ogohlantirish o'chdi
+};
+static CutResult driveCut() {
+    Game g;
+    g.startRace();
+    run(g, 3.1f);
+    CutResult out;
+    int phase = 0;    // 0 = kesishgacha, 1 = o'tda, 2 = davom etyapti, 3 = qaytyapti
+    float quiet = 0;
+    for (int i = 0; i < 60 * 25; i++) {
+        const Car& c = g.data().cars[0];
+        if (phase == 0 && c.passed == 4 && c.pos.x < 860) phase = 1;
+        if (phase == 1 && c.pos.x < 450) phase = 2;
+        PlayerInput in = autopilot(c);
+        if (phase == 1) {
+            Vec2 to = Vec2{400, 165} - c.pos;
+            float turn = std::remainder(std::atan2(to.y, to.x) - c.angle, 6.2831853f);
+            in = {true, false, turn < -0.06f, turn > 0.06f, false};
+        }
+        if (phase == 3) in = BRAKING;
+        g.update(in, {}, DT);
+        if (phase == 2) {
+            quiet += DT;
+            out.silent = std::max(out.silent, quiet);
+        }
+        if ((phase == 1 || phase == 2) && c.wrongWay) phase = 3;    // ogohlantirildi, orqaga qaytadi
+        out.warned = out.warned || phase == 3;
+        if (phase == 3 && dot(c.vel, nearestRoad(c.pos).dir) < -60 && !c.wrongWay) out.cleared = true;
+    }
+    return out;
+}
+
 // ---------- 4-bosqich: to'liq o'yin ----------
 static void stage4() {
     std::printf("4-bosqich: to'liq o'yin\n");
@@ -288,6 +324,39 @@ static void stage4() {
     run(g, 1.5f, BRAKING, {});
     check(g.data().cars[0].wrongWay, "teskari ketsa wrongWay yonadi");
     check(!g.data().cars[1].wrongWay, "ikkinchi mashinaga ta'sir qilmaydi");
+
+    // Chiziqni o'tkazib yuborish: aylana jimgina yo'qolib qolmasin
+    CutResult cut = driveCut();
+    check(cut.warned && cut.silent < 1.5f, "chiziqni o'tkazib yuborsa, ogohlantirish 1.5 soniyada yonadi");
+    check(cut.cleared, "chiziqqa qaytayotganda ogohlantirish o'chadi");
+    Game clean;
+    clean.startRace();
+    bool warned = false;
+    for (int i = 0; clean.data().state != State::Result && i < 60 * 200; i++) {
+        clean.update(autopilot(clean.data().cars[0]), {}, DT);
+        warned = warned || clean.data().cars[0].wrongWay;
+    }
+    check(!warned, "to'g'ri haydagan o'yinchiga ogohlantirish chiqmaydi");
+
+    // Devorga urilish: 2-mashina orqada turadi, 1-mashina to'g'ri devorga boradi
+    Game wall;
+    wall.startRace();
+    run(wall, 3.1f);
+    wall.takeEvents();
+    int hits = 0, own = 0;
+    float strength = 0;
+    for (int i = 0; i < 60 * 6; i++) {
+        wall.update(GAS, {}, DT);
+        for (const Event& e : wall.takeEvents())
+            if (e.type == EventType::Hit) {
+                hits++;
+                own += e.player == 0;
+                strength = std::max(strength, e.strength);
+            }
+    }
+    check(hits > 0 && own == hits, "devorga urilganda shu o'yinchi uchun Hit keladi");
+    check(strength > 0.1f && strength <= 1, "urilish kuchi 0 va 1 orasida");
+    check(hits <= 3, "devorga tiralib turganda Hit takrorlanmaydi");
 }
 
 // ---------- 5-bosqich: nitro va chidamlilik ----------
