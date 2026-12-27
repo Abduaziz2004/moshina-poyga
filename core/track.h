@@ -3,6 +3,13 @@
 #include <vector>
 #include "types.h"
 
+// Trassani tanlash. Front end buni to'g'ridan-to'g'ri emas, game.setTrack() orqali qiladi.
+// Tanlangandan keyin quyidagi hamma funksiya shu trassani beradi.
+int trackCount();
+int currentTrack();
+const char* trackName(int index);
+void selectTrack(int index);    // chegaradan chiqsa, eng yaqin trassa tanlanadi
+
 // Yo'lning o'rta chizig'i: 288 ta nuqta, yopiq (oxirgisi birinchisiga ulanadi).
 const std::vector<Vec2>& roadPoints();
 

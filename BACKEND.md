@@ -28,8 +28,9 @@ Kodni o'zgartirgandan keyin faqat ikkinchi va uchinchi buyruqni qaytarasiz.
 | `core/track.cpp` | Trassa shakli va nazorat chiziqlari | Tayyor, faqat `nearestRoad` ni siz yozasiz |
 | `core/car.cpp` | Harakat, aylana, nitro | Siz yozasiz: 1, 3 va 5-bosqich |
 | `core/collision.cpp` | To'qnashuv va devor | Siz yozasiz: 2-bosqich |
+| `core/bot.cpp` | Kompyuter raqib | Siz yozasiz: 7-bosqich |
 | `core/game.cpp` | Holatlar va har qadamdagi tartib | Siz yozasiz: hamma bosqichda |
-| `tests/test_core.cpp` | 82 ta test | Tayyor. Xato topsangiz, yangi test qo'shing |
+| `tests/test_core.cpp` | 125 ta test | Tayyor. Xato topsangiz, yangi test qo'shing |
 
 Yoziladigan har bir joyda `TODO`, bosqich raqami va shu qo'llanmadagi bo'lim nomi bor.
 
@@ -47,6 +48,8 @@ Front end har kadrda `game.data()` ni o'qiydi. Quyidagilar doim to'g'ri turishi 
 | `leader` | Kim oldinda: 0, 1 yoki -1 (teng) |
 | `winner` | Kim yutdi: 0, 1 yoki -1 (durang) |
 | `wins[2]` | G'alabalar soni |
+| `bot` | 2-mashinani kim haydaydi: `Bot::Off` (odam), `Easy`, `Normal`, `Hard` |
+| `track` | Tanlangan trassa raqami. Nomi: `trackName(d.track)` |
 | `cars[2]` | Ikki mashina. Maydonlari `types.h` da izohlangan |
 
 Ovozlar uchun hodisalar yuborasiz, masalan `events.push_back({EventType::Lap, i, 0});`
@@ -72,6 +75,7 @@ Har bosqich bitta branch va bitta Pull Request. Git buyruqlari [README.md](READM
 | 4 | Sanoq, pauza, marra, g'olib, revansh | `test_core 4` |
 | 5 | `updateNitro` va chidamlilik | `test_core` (hammasi) |
 | 6 | Sozlash, front end dasturchi bilan birga | 10 ta poyga o'ynash |
+| 7 | Yangi trassalar, havo izi, statistika, kompyuter raqib | `test_core 7` |
 
 ---
 
@@ -448,7 +452,7 @@ Har bir sonni `dt` ga ko'paytiring va natijani `std::clamp` bilan 0 va 100 orasi
 
 ### Tayyor belgisi
 
-- `./build/test_core` (raqamsiz) da 82 ta testning hammasi `OK`. Oxirgi testlar 20 daqiqa tasodifiy tugma bosadi va mashina chegaradan chiqmasligini tekshiradi.
+- `./build/test_core 5` da hammasi `OK`. Oxirgi testlar 20 daqiqa tasodifiy tugma bosadi va mashina chegaradan chiqmasligini tekshiradi.
 
 ---
 
@@ -468,6 +472,63 @@ Bittadan o'zgartiring va har safar sinab ko'ring. 1-bosqich testlari aniq sonlar
 
 ---
 
+## 7-bosqich: yangiliklar
+
+Branch: `core/7-yangiliklar`. Bu bosqich eski kodni buzmaydi: `setBot` va `setTrack` chaqirilmasa, o'yin avvalgidek ikki kishilik va birinchi trassada bo'ladi.
+
+### 7.1. Trassalar
+
+Fayl: `core/track.cpp`, `SHAPES` ro'yxati.
+
+| Raqam | Nomi | Xususiyati | Qiyin bot vaqti |
+|---|---|---|---|
+| 0 | Vodiy | Birinchi trassa, o'rtacha | 52 soniya |
+| 1 | Tezkor halqa | Keng va tez burilishlar, nitro va havo izi uchun | 43 soniya |
+| 2 | Ilon izi | Ketma-ket chap-o'ng burilishlar | 50 soniya |
+
+Yangi trassa qo'shish uchun ro'yxatga nom va 18 ta nuqta yozasiz, `trackCount()` o'zi ko'payadi. Keyin `./build/test_core 7 7` ni ishga tushiring. U yo'l oynadan chiqmasligini, ustma-ust tushmasligini, burilish juda keskin emasligini va bot marraga yetishini tekshiradi. "3 ta trassa bor" testidagi sonni ham yangilang.
+
+### 7.2. Havo izi
+
+Fayl: `core/car.cpp`, `inDraft`. Raqibning ortida 150 pikselgacha, u bilan bir chiziqda ketayotgan mashinaning gazi 1.12 marta kuchayadi: eng katta tezlik 350 o'rniga 392. Ikkala mashina ham 200 dan tez yurishi va orqadagisi yo'lda bo'lishi kerak. Holat `c.drafting` da turadi.
+
+### 7.3. Statistika
+
+| Maydon | Qiymati |
+|---|---|
+| `c.lapTimes[k]` | `k + 1`-aylana vaqti, soniya. Tugamagan bo'lsa 0 |
+| `c.topSpeed` | Poygadagi eng katta tezlik, piksel/soniya. Ekranda 0.6 ga ko'paytiriladi |
+
+### 7.4. Kompyuter raqib
+
+Fayl: `core/bot.cpp`. `botInput` 2-mashina uchun tugmalarni "bosadi" va oddiy `PlayerInput` qaytaradi. Qolgan hamma narsa odamniki bilan bir xil, botda yashirin tezlik yoki tekin nitro yo'q.
+
+1. Oldindagi burilishlarga qarab xavfsiz tezlikni hisoblaydi va o'z vaqtida tormozlaydi.
+2. Sekin raqibni quvib o'tadi: tomonni bir marta tanlaydi va o'tib bo'lguncha o'zgartirmaydi.
+3. Devorga tiqilsa, orqaga yurib chiqadi. Chiziqni o'tkazib yuborsa, qaytib kesadi.
+
+Darajalar `skillOf` ichida, har biri bitta qator: eng katta tezlik, burilishdagi jasorat, nitro, ichki yo'lak, quvib o'tish. Bot juda kuchli yoki kuchsiz tuyulsa, shu sonlarni o'zgartiring.
+
+### 7.5. Front end nimani ulaydi
+
+Hamma sozlama faqat menyuda ishlaydi, boshqa holatda chaqirilsa, e'tiborga olinmaydi. `handleMenuKeys` ning `State::Menu` qismiga:
+
+```cpp
+            if (IsKeyPressed(KEY_B)) game.setBot((Bot)(((int)game.data().bot + 1) % 4));
+            if (IsKeyPressed(KEY_T)) game.setTrack((game.data().track + 1) % trackCount());
+```
+
+- **Menyu.** Tanlangan trassa va raqibni yozing: `trackName(d.track)` va `d.bot`. Buning uchun `drawMenu` ga `const GameData& d` ham berilishi kerak. Trassaning o'zi orqada darhol almashadi, `drawTrack` ni o'zgartirish shart emas.
+- **Ism.** `d.bot != Bot::Off` bo'lsa, "2-O'YINCHI" o'rniga "KOMPYUTER".
+- **Rekord.** Rekordni har trassa uchun alohida saqlang va bot haydagan 2-mashinani hisobga olmang.
+- **Havo izi.** `c.drafting` bo'lsa, mashina ortida oq chiziqlar chizish mumkin.
+
+### Tayyor belgisi
+
+- `./build/test_core` (raqamsiz) da 125 ta testning hammasi `OK`. Faqat shu bosqich: `./build/test_core 7 7`.
+
+---
+
 ## Poyga qadamining to'liq tartibi
 
 Hamma bosqich tugagach, `updateRace` ishlarni shu tartibda bajaradi:
@@ -476,13 +537,14 @@ Hamma bosqich tugagach, `updateRace` ishlarni shu tartibda bajaradi:
 |---|---|---|
 | 1 | Kim oldinda: `leader` | 3 |
 | 2 | Har mashina uchun `prev = pos` va `onRoad` | 1 |
-| 3 | `moveCar`, keyin `updateNitro` va `NitroOn` | 1, 5 |
-| 4 | `collide` va `Hit` | 2 |
-| 5 | `hitWalls` | 2 |
-| 6 | `checkLine`, `Lap` va `Finish` | 3 |
-| 7 | Teskari yo'nalish: `wrongWay` | 3 |
-| 8 | `raceTime += dt` | 1 |
-| 9 | 15 soniyalik muddat va `finishRace` | 4 |
+| 3 | Bot yoqilgan bo'lsa `botInput`, keyin havo izi: `drafting` | 7 |
+| 4 | `moveCar`, keyin `updateNitro` va `NitroOn` | 1, 5 |
+| 5 | `collide` va `Hit` | 2 |
+| 6 | `hitWalls` | 2 |
+| 7 | `topSpeed`, `checkLine`, `Lap` va `Finish` | 3, 7 |
+| 8 | Teskari yo'nalish: `wrongWay` | 3 |
+| 9 | `raceTime += dt` | 1 |
+| 10 | 15 soniyalik muddat va `finishRace` | 4 |
 
 `checkLine` to'qnashuv va devordan keyin turadi. Shunda turtilib chiziqdan o'tgan mashina ham hisobga olinadi.
 

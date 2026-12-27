@@ -14,6 +14,10 @@ const float GRIP = 4;             // yonga sirpanish shuncha tez so'nadi
 const float DRAG_GRASS = 3;       // o'tdagi qarshilik
 const float GRIP_GRASS = 2;       // o'tdagi ushlash
 const float NITRO_POWER = 1.35f;  // nitro gazni shuncha marta kuchaytiradi
+const float DRAFT_POWER = 1.12f;     // havo izida gaz shuncha marta kuchliroq: 350 -> 392
+const float DRAFT_LENGTH = 150;      // havo izi raqib ortida shuncha pikselga cho'ziladi
+const float DRAFT_WIDTH = 20;        // yonga shundan ko'p chiqsa, havo izi yo'q
+const float DRAFT_SPEED = 200;       // ikkala mashina ham shundan tez yurishi kerak
 const float NITRO_USE = 40;          // nitro yonganda zaxira soniyasiga shuncha kamayadi
 const float NITRO_GAIN = 6;          // yo'lda soniyasiga shuncha yig'iladi
 const float NITRO_GAIN_BEHIND = 9;   // orqadagi o'yinchi tezroq yig'adi
@@ -38,6 +42,7 @@ void moveCar(Car& c, PlayerInput in, float dt) {
         else acc = -REVERSE;
     } else if (in.gas) {
         acc = c.boosting ? ACC * NITRO_POWER : ACC;
+        if (c.drafting) acc *= DRAFT_POWER;
     }
 
     // 4. Qarshilik va yon sirpanish
@@ -61,7 +66,9 @@ void checkLine(Car& c, float raceTime, float dt) {
 
     float now = raceTime + t * dt;
     if (c.passed % LINES == 0) {                        // start/marra chizig'i
-        if (c.passed > 0) c.bestLap = std::min(c.bestLap, now - c.lapStart);
+        int lap = c.passed / LINES;                     // hozir tugagan aylana, 1..LAPS
+        if (lap > 0) c.bestLap = std::min(c.bestLap, now - c.lapStart);
+        if (lap > 0 && lap <= LAPS) c.lapTimes[lap - 1] = now - c.lapStart;
         c.lapStart = now;
     }
     c.passed++;
@@ -79,4 +86,13 @@ void updateNitro(Car& c, bool behind, float dt) {
     if (c.boosting) rate = -NITRO_USE;
     else if (c.onRoad) rate = behind ? NITRO_GAIN_BEHIND : NITRO_GAIN;
     c.nitro = std::clamp(c.nitro + rate * dt, 0.0f, 100.0f);
+}
+
+bool inDraft(const Car& c, const Car& rival) {
+    if (!c.onRoad || length(c.vel) < DRAFT_SPEED || length(rival.vel) < DRAFT_SPEED) return false;
+    Vec2 f = {std::cos(c.angle), std::sin(c.angle)};
+    Vec2 to = rival.pos - c.pos;
+    float ahead = dot(to, f), side = std::fabs(dot(to, Vec2{-f.y, f.x}));
+    // Raqib oldinda, bir chiziqda va shu tomonga ketyapti (qarama-qarshi kelayotgani hisobmas)
+    return ahead > 0 && ahead < DRAFT_LENGTH && side < DRAFT_WIDTH && dot(rival.vel, f) > DRAFT_SPEED * 0.8f;
 }

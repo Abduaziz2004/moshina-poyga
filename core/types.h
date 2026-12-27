@@ -53,6 +53,9 @@ struct Car {
     bool onRoad = true;         // yo'ldami yoki o'tdami
     bool boosting = false;      // hozir nitro ishlayaptimi
     bool wrongWay = false;      // teskari ketyaptimi
+    bool drafting = false;      // raqib ortidagi havo izidami (tezroq yuradi)
+    float topSpeed = 0;         // shu poygadagi eng katta tezlik, piksel/soniya
+    float lapTimes[LAPS] = {};  // har aylana vaqti, soniya. 0 = hali tugamagan
 };
 
 // Ekranda ko'rsatiladigan aylana raqami: 1..LAPS
@@ -60,6 +63,10 @@ inline int currentLap(const Car& c) {
     int lap = (c.passed > 0 ? c.passed - 1 : 0) / LINES + 1;
     return lap < LAPS ? lap : LAPS;
 }
+
+// ---------- Kompyuter raqib ----------
+// Off = 2-o'yinchi odam. Qolganlarida 2-mashinani kompyuter haydaydi.
+enum class Bot { Off, Easy, Normal, Hard };
 
 // ---------- O'yin holati ----------
 enum class State { Menu, Countdown, Race, Pause, Result };
@@ -82,4 +89,6 @@ struct GameData {
     int wins[2] = {0, 0};      // g'alabalar soni
     int leader = -1;           // kim oldinda: 0, 1 yoki -1 (teng)
     int winner = -1;           // kim yutdi: 0, 1 yoki -1 (durang). Faqat Result holatida o'qing
+    Bot bot = Bot::Off;        // 2-mashinani kim haydaydi
+    int track = 0;             // tanlangan trassa. Nomi: trackName(track)
 };

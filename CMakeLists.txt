@@ -64,6 +64,7 @@ add_library(core STATIC
   core/track.cpp
   core/car.cpp
   core/collision.cpp
+  core/bot.cpp
   core/game.cpp)
 
 # ---------- Front end: oyna, chizish, tugmalar, ovoz ----------
