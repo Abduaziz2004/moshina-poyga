@@ -12,6 +12,7 @@ void Game::startRace() {
     if (d.state != State::Menu && d.state != State::Result) return;
     // Nitro uchun bosilgan Enter revanshni tasodifan boshlab yubormasin
     if (d.state == State::Result && d.resultTime < RESULT_LOCK) return;
+    selectTrack(d.track);
     placeCars();
     d.countdown = 3;
     d.raceTime = 0;
@@ -60,6 +61,7 @@ void Game::placeCars() {
         wrongTime[i] = 0;
         nitroEmpty[i] = false;
     }
+    botMemory = {};
 }
 
 void Game::updateCountdown(float dt) {
@@ -85,6 +87,12 @@ void Game::updateRace(PlayerInput p1, PlayerInput p2, float dt) {
         c.prev = c.pos;
         c.onRoad = nearestRoad(c.pos).distance <= ROAD_HALF;
     }
+    if (d.bot != Bot::Off) inputs[1] = botInput(d.cars[1], d.cars[0], d.bot, botMemory, dt);
+
+    // Havo izi ham ikkalasi harakatlanmasdan oldin aniqlanadi. Marradan keyin u yo'q
+    bool racing = d.cars[0].finishTime < 0 && d.cars[1].finishTime < 0;
+    for (int i = 0; i < 2; i++) d.cars[i].drafting = racing && inDraft(d.cars[i], d.cars[1 - i]);
+
     for (int i = 0; i < 2; i++) {
         Car& c = d.cars[i];
         bool was = c.boosting;
@@ -101,7 +109,7 @@ void Game::updateRace(PlayerInput p1, PlayerInput p2, float dt) {
     }
 
     // Marradan keyin to'xtagan mashina yo'lni to'sib qo'ymasin
-    if (d.cars[0].finishTime < 0 && d.cars[1].finishTime < 0) {
+    if (racing) {
         float speed = collide(d.cars[0], d.cars[1]);
         if (speed > 40) events.push_back({EventType::Hit, -1, std::min(1.0f, speed / 400)});
     }
@@ -112,6 +120,7 @@ void Game::updateRace(PlayerInput p1, PlayerInput p2, float dt) {
     for (int i = 0; i < 2; i++) {
         Car& c = d.cars[i];
         if (c.finishTime >= 0) continue;
+        c.topSpeed = std::max(c.topSpeed, length(c.vel));
         int before = c.passed;
         checkLine(c, d.raceTime, dt);
         if (c.finishTime >= 0) events.push_back({EventType::Finish, i, 0});
@@ -149,7 +158,7 @@ void Game::finishRace() {
 
     if (d.winner >= 0) d.wins[d.winner]++;
     d.leader = d.winner;
-    for (Car& c : d.cars) c.boosting = c.wrongWay = false;    // natija oynasida yonib qolmasin
+    for (Car& c : d.cars) c.boosting = c.wrongWay = c.drafting = false;    // natija oynasida yonib qolmasin
     d.finishTimer = 0;
     d.resultTime = 0;
     swapGrid = !swapGrid;    // keyingi poygada start joylari almashadi

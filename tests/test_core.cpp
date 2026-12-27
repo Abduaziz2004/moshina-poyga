@@ -1,11 +1,15 @@
 // Back end testlari. Oyna ochilmaydi, faqat hisob tekshiriladi.
 //   ./build/test_core 1    faqat 1-bosqich
 //   ./build/test_core 3    1, 2 va 3-bosqich
+//   ./build/test_core 7    7-bosqich ham: trassalar, havo izi, statistika, kompyuter raqib
+//   ./build/test_core 7 7  faqat 7-bosqich (ikkinchi son: qaysi bosqichdan boshlash)
 //   ./build/test_core      hammasi
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <vector>
+#include "../core/bot.h"
 #include "../core/car.h"
 #include "../core/collision.h"
 #include "../core/game.h"
@@ -378,13 +382,230 @@ static void stage5() {
     check(finite, "hisobda buzilgan son chiqmaydi");
 }
 
+// ---------- 7-bosqich: trassalar, havo izi, statistika, kompyuter raqib ----------
+static void checkOn(const char* track, bool ok, const char* what) {
+    char text[200];
+    std::snprintf(text, sizeof text, "%s: %s", track, what);
+    check(ok, text);
+}
+
+// Uch nuqtadan o'tgan aylana radiusi: kichik bo'lsa, burilish keskin
+static float radiusAt(size_t i) {
+    const auto& p = roadPoints();
+    size_t n = p.size();
+    Vec2 a = p[(i + n - 6) % n], b = p[i], c = p[(i + 6) % n];
+    float cross = std::fabs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+    return cross < 0.001f ? 1e9f : length(b - a) * length(c - b) * length(c - a) / (2 * cross);
+}
+
+static void testTrack(int index) {
+    selectTrack(index);
+    const char* name = trackName(index);
+    const auto& p = roadPoints();
+    checkOn(name, p.size() == 288 && checkLines().size() == (size_t)LINES, "288 ta nuqta va 9 ta chiziq");
+
+    float edge = ROAD_HALF + 6;    // yo'lning cheti bilan birga yarim eni
+    bool inside = true;
+    float tight = 1e9f, start = 1e9f, gap = 1e9f, total = 0;
+    std::vector<float> at;
+    for (size_t i = 0; i < p.size(); i++) {
+        inside = inside && p[i].x > edge && p[i].x < SCREEN_W - edge && p[i].y > HUD_H + edge && p[i].y < SCREEN_H - edge;
+        tight = std::min(tight, radiusAt(i));
+        if (i < 12 || i > p.size() - 12) start = std::min(start, radiusAt(i));
+        at.push_back(total);
+        total += length(p[(i + 1) % p.size()] - p[i]);
+    }
+    for (size_t i = 0; i < p.size(); i++)
+        for (size_t j = i + 1; j < p.size(); j++) {
+            float along = std::min(at[j] - at[i], total - (at[j] - at[i]));
+            if (along > 330) gap = std::min(gap, length(p[i] - p[j]));
+        }
+    checkOn(name, inside, "yo'l oynadan va ko'rsatkichlar yo'lagidan chiqmaydi");
+    checkOn(name, tight > ROAD_HALF + 15, "burilish yo'l enidan keskin emas");
+    checkOn(name, start > 250, "start deyarli to'g'ri yo'lda");
+    checkOn(name, gap > 2 * edge, "yo'lning ikki qismi ustma-ust tushmaydi");
+}
+
+// Bitta mashinani kompyuter haydaydi, raqib berilgan joyda turadi
+static Car botDrive(Car c, const Car& rival, float seconds) {
+    BotMemory mem;
+    Car other = rival;
+    for (int i = 0; i < (int)(seconds * 60) && c.finishTime < 0; i++) {
+        c.prev = c.pos;
+        c.onRoad = nearestRoad(c.pos).distance <= ROAD_HALF;
+        moveCar(c, botInput(c, other, Bot::Hard, mem, DT), DT);
+        collide(c, other);
+        other.vel = {0, 0};
+        hitWalls(c);
+        checkLine(c, i * DT, DT);
+    }
+    return c;
+}
+
+// Kuchli bot sekin botdan 30 nuqta orqada boshlaydi. 12 soniyada o'tib ketsa, true
+static bool botPasses(int from, int& crashes) {
+    const auto& p = roadPoints();
+    Car c[2];
+    BotMemory mem[2];
+    for (int i = 0; i < 2; i++) {
+        int at = (from + i * 30) % 288;
+        Vec2 d = p[(at + 1) % 288] - p[at];
+        c[i].pos = p[at];
+        c[i].angle = std::atan2(d.y, d.x);
+        c[i].passed = at / 32 + 1;
+    }
+    for (int step = 0; step < 60 * 12; step++) {
+        PlayerInput in[2] = {botInput(c[0], c[1], Bot::Hard, mem[0], DT), botInput(c[1], c[0], Bot::Easy, mem[1], DT)};
+        for (int i = 0; i < 2; i++) {
+            c[i].prev = c[i].pos;
+            c[i].onRoad = nearestRoad(c[i].pos).distance <= ROAD_HALF;
+            moveCar(c[i], in[i], DT);
+        }
+        if (collide(c[0], c[1]) > 40) crashes++;
+        for (Car& k : c) {
+            hitWalls(k);
+            checkLine(k, step * DT, DT);
+        }
+        Vec2 gap = c[0].pos - c[1].pos;
+        if (length(gap) < 200 && dot(gap, nearestRoad(c[1].pos).dir) > 40) return true;
+    }
+    return false;
+}
+
+static void stage7() {
+    std::printf("7-bosqich: trassalar, havo izi, statistika, kompyuter raqib\n");
+    check(trackCount() == 3, "3 ta trassa bor");
+    for (int i = 0; i < trackCount(); i++) testTrack(i);
+    selectTrack(-5);
+    check(currentTrack() == 0, "manfiy raqam birinchi trassani tanlaydi");
+    selectTrack(99);
+    check(currentTrack() == trackCount() - 1, "juda katta raqam oxirgi trassani tanlaydi");
+    selectTrack(0);
+
+    // Havo izi
+    Car back, front;
+    back.pos = {400, 300};
+    front.pos = {470, 300};
+    back.vel = front.vel = {300, 0};
+    check(inDraft(back, front) && !inDraft(front, back), "havo izi faqat orqadagi mashinaga ta'sir qiladi");
+    front.pos = {470, 330};
+    check(!inDraft(back, front), "yonma-yon yo'lakda havo izi yo'q");
+    front.pos = {600, 300};
+    check(!inDraft(back, front), "uzoqdagi raqibdan havo izi yo'q");
+    front.pos = {470, 300};
+    front.vel = {-300, 0};
+    check(!inDraft(back, front), "qarshi kelayotgan raqibdan havo izi yo'q");
+    front.vel = {100, 0};
+    check(!inDraft(back, front), "sekin ketayotgan raqibdan havo izi yo'q");
+    front.vel = {300, 0};
+    back.onRoad = false;
+    check(!inDraft(back, front), "o'tda havo izi yo'q");
+    Car draft;
+    draft.drafting = true;
+    check(same(drive(draft, GAS, 6).vel.x, 392, 1), "havo izida tezlik 350 o'rniga 392");
+
+    // Statistika
+    Game g;
+    g.startRace();
+    for (int i = 0; g.data().state != State::Result && i < 60 * 200; i++) g.update(autopilot(g.data().cars[0]), {}, DT);
+    Car done = g.data().cars[0];
+    float sum = 0, best = NO_TIME;
+    for (float t : done.lapTimes) {
+        sum += t;
+        best = std::min(best, t);
+    }
+    check(best > 5 && same(best, done.bestLap, 0.001f), "hamma aylana vaqti yozilgan, eng kichigi bestLap ga teng");
+    check(done.finishTime > sum && done.finishTime - sum < 1.5f, "aylanalar yig'indisi poyga vaqtiga mos");
+    check(done.topSpeed > 300 && done.topSpeed < 530, "eng katta tezlik yozilgan");
+    check(g.data().cars[1].lapTimes[0] == 0, "aylanani tugatmagan mashinada aylana vaqti 0");
+    run(g, RESULT_LOCK + 0.1f);
+    g.startRace();
+    check(g.data().cars[0].topSpeed == 0 && g.data().cars[0].lapTimes[0] == 0, "revanshda statistika tozalanadi");
+
+    // Sozlamalar faqat menyuda o'zgaradi
+    g.setBot(Bot::Hard);
+    g.setTrack(1);
+    check(g.data().bot == Bot::Off && g.data().track == 0 && currentTrack() == 0, "poyga paytida trassa va raqib o'zgarmaydi");
+
+    // Kompyuter raqib: har trassada, har darajada
+    for (int track = 0; track < trackCount(); track++) {
+        float times[3] = {0, 0, 0}, grass = 0;
+        for (int level = 0; level < 3; level++) {
+            Game b;
+            b.setTrack(track);
+            b.setBot((Bot)(level + 1));
+            b.startRace();
+            PlayerInput wrong = {false, true, true, false, false};    // 2-o'yinchi tugmalari e'tiborga olinmaydi
+            for (int i = 0; b.data().state != State::Result && i < 60 * 200; i++) {
+                b.update({}, wrong, DT);
+                if (!b.data().cars[1].onRoad && b.data().cars[1].finishTime < 0) grass += DT;
+            }
+            times[level] = b.data().winner == 1 ? b.data().cars[1].finishTime : 999;
+        }
+        std::printf("        %s: oson %.1f, o'rta %.1f, qiyin %.1f soniya\n", trackName(track), times[0], times[1], times[2]);
+        checkOn(trackName(track), times[0] < 90 && times[0] > times[1] + 5 && times[1] > times[2] + 2,
+                "bot marraga yetadi, qiyin daraja tezroq");
+        checkOn(trackName(track), grass < 1, "bot o'tga chiqib ketmaydi");
+    }
+
+    // Qiyin holatlar: bot o'zi qutulib chiqib, aylanani davom ettiradi
+    selectTrack(0);
+    Car far;
+    far.pos = {640, 250};
+    Car c;
+    c.pos = {1262, 340};
+    c.passed = 3;
+    check(botDrive(c, far, 10).passed >= 6, "devorga qadalgan bot qutulib chiqadi");
+    c = Car{};
+    c.pos = checkLines()[3].center + checkLines()[3].dir * 60 + checkLines()[3].normal * -10;
+    c.angle = std::atan2(checkLines()[3].dir.y, checkLines()[3].dir.x);
+    c.passed = 3;
+    // Qaytmasa, chiziqqa butun aylanadan keyin, 9 soniyada yetadi
+    check(botDrive(c, far, 6).passed >= 4, "chiziqni o'tkazib yuborgan bot qaytib, uni kesadi");
+
+    // Kuchli bot sekin raqibni quvib o'tadi: 3 ta trassada 9 tadan joydan boshlab
+    int passes = 0, crashes = 0;
+    for (int start = 0; start < 27; start++) {
+        selectTrack(start / 9);
+        passes += botPasses(start % 9 * 32 + 8, crashes);
+    }
+    std::printf("        quvib o'tish: 27 tadan %d ta, kuchli urilish %d ta\n", passes, crashes);
+    check(passes >= 26, "kuchli bot sekin raqibni 12 soniyada quvib o'tadi");
+    check(crashes <= 18, "quvib o'tayotganda raqibga kam uriladi");
+
+    // Betartib raqib bilan 20 ta poyga: bot hech qachon butunlay tiqilib qolmaydi
+    std::srand(2);
+    bool alive = true, legal = true;
+    for (int race = 0; race < 20; race++) {
+        Game b;
+        b.setTrack(race % trackCount());
+        b.setBot((Bot)(race % 3 + 1));
+        b.startRace();
+        run(b, 3.1f);
+        PlayerInput in;
+        int last = 0;
+        float idle = 0;
+        while (b.data().state == State::Race && b.data().cars[1].finishTime < 0 && idle < 20) {
+            if (std::rand() % 20 == 0) in = {std::rand() % 10 < 8, std::rand() % 10 < 2, std::rand() % 3 == 0, std::rand() % 3 == 0, std::rand() % 10 < 3};
+            b.update(in, {}, DT);
+            const Car& k = b.data().cars[1];
+            idle = k.passed == last ? idle + DT : 0;
+            last = k.passed;
+            legal = legal && k.nitro >= 0 && k.topSpeed < 535 && std::isfinite(k.pos.x + k.vel.x + k.angle);
+        }
+        alive = alive && idle < 20;
+    }
+    check(alive, "betartib raqib bilan 20 ta poyga: bot tiqilib qolmaydi");
+    check(legal, "bot tezlik va nitro chegarasidan chiqmaydi");
+    selectTrack(0);
+}
+
 int main(int argc, char** argv) {
-    int stage = argc > 1 ? std::atoi(argv[1]) : 5;
-    if (stage >= 1) stage1();
-    if (stage >= 2) stage2();
-    if (stage >= 3) stage3();
-    if (stage >= 4) stage4();
-    if (stage >= 5) stage5();
+    int last = argc > 1 ? std::atoi(argv[1]) : 7;
+    int first = argc > 2 ? std::atoi(argv[2]) : 1;
+    void (*const stages[])() = {nullptr, stage1, stage2, stage3, stage4, stage5, nullptr, stage7};
+    for (int i = std::max(first, 1); i <= std::min(last, 7); i++)
+        if (stages[i]) stages[i]();
     std::printf("\nJami %d ta test, xato: %d ta\n", total, failed);
     return failed ? 1 : 0;
 }
