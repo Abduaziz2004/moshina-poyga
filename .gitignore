@@ -1,0 +1,15 @@
+# Yig'ilgan fayllar GitHub'ga yuklanmaydi
+build/
+build-*/
+*.exe
+*.o
+*.obj
+
+# Muharrir sozlamalari
+.vscode/
+.idea/
+.vs/
+CMakeUserPresets.json
+
+# Maxfiy ma'lumotlar
+.env

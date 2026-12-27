@@ -1,0 +1,17 @@
+#pragma once
+// KELISHUV FAYLI. Trassa haqidagi hamma ma'lumot shu yerdan olinadi.
+#include <vector>
+#include "types.h"
+
+// Yo'lning o'rta chizig'i: 288 ta nuqta, yopiq (oxirgisi birinchisiga ulanadi).
+const std::vector<Vec2>& roadPoints();
+
+// 9 ta nazorat chizig'i. 0-chiziq start va marra.
+const std::vector<Line>& checkLines();
+
+// Berilgan nuqtaga eng yaqin yo'l bo'lagi.
+struct RoadHit {
+    float distance = 0;    // yo'l o'rtasigacha masofa, piksel
+    Vec2 dir;              // shu joyda yo'l yo'nalishi, uzunligi 1
+};
+RoadHit nearestRoad(Vec2 p);
